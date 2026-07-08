@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<title>My Budget</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  :root{
+    --bg:#ffffff;--bg2:#f5f5f5;--bg3:#eeeeee;
+    --text:#111111;--text2:#555555;--text3:#888888;
+    --border:rgba(0,0,0,0.12);--border2:rgba(0,0,0,0.2);
+    --green:#1D9E75;--red:#E24B4A;--blue:#378ADD;
+    --radius:8px;--radius-lg:12px;
+  }
+  @media(prefers-color-scheme:dark){
+    :root{
+      --bg:#1c1c1e;--bg2:#2c2c2e;--bg3:#3a3a3c;
+      --text:#f2f2f7;--text2:#aeaeb2;--text3:#636366;
+      --border:rgba(255,255,255,0.1);--border2:rgba(255,255,255,0.2);
+    }
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg2);color:var(--text);min-height:100vh;}
+  .wrap{max-width:480px;margin:0 auto;padding:.75rem;}
+  h1{font-size:18px;font-weight:600;margin-bottom:.75rem;color:var(--text);}
+  .tabs{display:flex;gap:4px;margin-bottom:.75rem;}
+  .tab{flex:1;padding:9px 2px;border:0.5px solid var(--border2);background:var(--bg2);border-radius:var(--radius);font-size:12px;font-weight:500;cursor:pointer;text-align:center;color:var(--text2);}
+  .tab.active{background:var(--bg);color:var(--text);border-color:var(--border2);}
+  .section{display:none;}.section.active{display:block;}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:.75rem;}
+  .stat{background:var(--bg);border-radius:var(--radius);padding:10px;border:0.5px solid var(--border);}
+  .stat label{font-size:10px;color:var(--text3);display:block;margin-bottom:2px;text-transform:uppercase;letter-spacing:.04em;}
+  .stat .val{font-size:17px;font-weight:600;}
+  .green{color:var(--green);}.red{color:var(--red);}.blue{color:var(--blue);}
+  .card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:.75rem;margin-bottom:10px;}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:0.5px solid var(--border);font-size:13px;}
+  .row:last-child{border-bottom:none;}
+  .lbl{color:var(--text2);font-size:12px;}
+  .amt{font-weight:500;font-size:13px;color:var(--text);}
+  .field-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:0.5px solid var(--border);gap:6px;}
+  .field-row:last-child{border-bottom:none;}
+  .field-row label{font-size:12px;color:var(--text2);flex:1;}
+  .field-row input{width:100px;font-size:13px;padding:5px 8px;text-align:right;border:0.5px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text);}
+  .calc-badge{font-size:10px;background:var(--bg2);color:var(--text3);padding:2px 6px;border-radius:var(--radius);}
+  .override-badge{font-size:10px;background:#faeeda;color:#633806;padding:2px 6px;border-radius:var(--radius);}
+  .reset-btn{font-size:11px;background:none;border:0.5px solid var(--border2);border-radius:var(--radius);padding:3px 8px;cursor:pointer;color:var(--text2);}
+  .section-lbl{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin:10px 0 4px;}
+  hr{border:none;border-top:0.5px solid var(--border);margin:6px 0;}
+  .cat-header{display:flex;justify-content:space-between;align-items:center;margin:10px 0 4px;}
+  .cat-header-lbl{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;}
+  .exp-row{display:flex;align-items:center;padding:6px 0;border-bottom:0.5px solid var(--border);gap:5px;}
+  .exp-row:last-child{border-bottom:none;}
+  .exp-label{font-size:13px;color:var(--text2);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .exp-input{width:80px;font-size:13px;padding:5px 6px;text-align:right;border:0.5px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text);flex-shrink:0;}
+  .freq-toggle{display:flex;border:0.5px solid var(--border2);border-radius:var(--radius);overflow:hidden;flex-shrink:0;}
+  .freq-btn{padding:4px 7px;font-size:11px;font-weight:500;cursor:pointer;background:none;border:none;color:var(--text3);}
+  .freq-btn.active{background:var(--bg3);color:var(--text);}
+  .del-btn{background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;padding:0 3px;flex-shrink:0;line-height:1;}
+  .add-row{display:flex;gap:6px;margin-top:8px;align-items:center;}
+  .add-row input[type=text]{flex:1;font-size:13px;padding:5px 8px;border:0.5px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text);}
+  .add-row input[type=number]{width:78px;font-size:13px;padding:5px 6px;text-align:right;border:0.5px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text);}
+  .add-btn{background:none;border:0.5px solid var(--border2);border-radius:var(--radius);padding:5px 10px;font-size:13px;cursor:pointer;color:var(--text2);flex-shrink:0;}
+  .add-cat-row{display:flex;gap:6px;margin-top:10px;}
+  .add-cat-row input{flex:1;font-size:13px;padding:5px 8px;border:0.5px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text);}
+  .bar-wrap{margin-bottom:8px;}
+  .bar-label{display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:3px;}
+  .bar-track{background:var(--bg2);border-radius:4px;height:9px;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:4px;transition:width .3s;}
+  .note{font-size:11px;color:var(--text3);padding:7px;background:var(--bg2);border-radius:var(--radius);margin-bottom:8px;line-height:1.5;}
+  .save-ind{font-size:10px;color:var(--green);text-align:right;margin-bottom:4px;min-height:14px;font-weight:500;}
+  .over-budget{margin-top:6px;padding:7px;background:#fcebeb;border-radius:var(--radius);font-size:12px;color:#a32d2d;text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>&#128200; My Budget</h1>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('summary')">&#9998; Summary</div>
+    <div class="tab" onclick="switchTab('paycheck')">&#128181; Paycheck</div>
+    <div class="tab" onclick="switchTab('expenses')">&#128203; Expenses</div>
+  </div>
+
+  <!-- SUMMARY -->
+  <div id="tab-summary" class="section active">
+    <div class="grid2">
+      <div class="stat"><label>Monthly income</label><div class="val blue" id="s-income">$0</div></div>
+      <div class="stat"><label>Expenses</label><div class="val red" id="s-expenses">$0</div></div>
+      <div class="stat"><label>Left over</label><div class="val" id="s-left">$0</div></div>
+      <div class="stat"><label>Savings rate</label><div class="val" id="s-rate">0%</div></div>
+    </div>
+    <div class="card" id="bar-card"><p style="color:var(--text3);font-size:13px;text-align:center;padding:.5rem 0">Add expenses to see breakdown</p></div>
+    <div class="note">Annual expenses are divided by 12 for monthly totals. Income = 2 paychecks + VA + other. You get a bonus 3rd paycheck (~<span id="s-bonus">$0</span>) twice a year.</div>
+  </div>
+
+  <!-- PAYCHECK -->
+  <div id="tab-paycheck" class="section">
+    <div class="save-ind" id="pc-save-ind"></div>
+    <div class="card">
+      <div class="section-lbl">Paycheck inputs</div>
+      <div class="field-row"><label>Hourly rate</label><input type="number" id="f-rate" value="27.75" min="0" step="0.01" oninput="onRateChange();scheduleSave()" /></div>
+      <div class="field-row"><label>Hours per check</label><input type="number" id="f-hours" value="80" min="0" step="1" oninput="recalc();scheduleSave()" /></div>
+      <div class="field-row"><label>Grant (fixed)</label><input type="number" id="f-grant" value="76.92" min="0" step="0.01" oninput="recalc();scheduleSave()" /></div>
+      <hr>
+      <div class="section-lbl">Deductions</div>
+      <div class="field-row"><label>Retirement %</label><input type="number" id="f-ret-pct" value="6.208" min="0" step="0.001" oninput="recalc();scheduleSave()" /></div>
+      <div class="field-row"><label>CF1 %</label><input type="number" id="f-cf1-pct" value="0.724" min="0" step="0.001" oninput="recalc();scheduleSave()" /></div>
+      <div class="field-row"><label>Roth 457 (flat)</label><input type="number" id="f-roth" value="300" min="0" step="1" oninput="recalc();scheduleSave()" /></div>
+      <div class="field-row"><label>Life insurance</label><input type="number" id="f-life" value="7.50" min="0" step="0.01" oninput="recalc();scheduleSave()" /></div>
+      <hr>
+      <div class="section-lbl">Net override (optional)</div>
+      <div class="field-row" style="flex-wrap:wrap;gap:4px">
+        <label style="width:100%">Net per check <span id="net-badge" class="calc-badge">calculated</span></label>
+        <input type="number" id="f-net-override" placeholder="leave blank for auto" min="0" step="0.01" style="width:160px;text-align:right" oninput="onNetOverride();scheduleSave()" />
+        <button class="reset-btn" onclick="clearNetOverride()">&#8635; Use auto</button>
+      </div>
+      <hr>
+      <div class="section-lbl">Other income</div>
+      <div class="field-row"><label>VA benefit</label><input type="number" id="f-va" value="4303.65" min="0" step="0.01" oninput="recalc();scheduleSave()" /></div>
+      <div class="field-row"><label>Other</label><input type="number" id="f-other" value="2400" min="0" step="0.01" oninput="recalc();scheduleSave()" /></div>
+    </div>
+    <div class="card">
+      <div class="section-lbl">Paycheck breakdown</div>
+      <div class="row"><span class="lbl">Base gross</span><span class="amt" id="r-base">$0</span></div>
+      <div class="row"><span class="lbl">Grant</span><span class="amt" id="r-grant">$0</span></div>
+      <div class="row"><span class="lbl" style="font-weight:600">Total gross</span><span class="amt" id="r-gross">$0</span></div>
+      <hr>
+      <div class="row"><span class="lbl">Retirement</span><span class="amt" id="r-ret">$0</span></div>
+      <div class="row"><span class="lbl">CF1</span><span class="amt" id="r-cf1">$0</span></div>
+      <div class="row"><span class="lbl">Roth 457</span><span class="amt" id="r-roth">$0</span></div>
+      <div class="row"><span class="lbl">Life ins.</span><span class="amt" id="r-life">$0</span></div>
+      <div class="row"><span class="lbl">Taxes (est.)</span><span class="amt" id="r-tax">$0</span></div>
+      <div class="row"><span class="lbl" style="font-weight:600;color:var(--green)">Net per check</span><span class="amt green" id="r-net">$0</span></div>
+      <hr>
+      <div class="row"><span class="lbl">Monthly net (x2)</span><span class="amt" id="r-monthly">$0</span></div>
+      <div class="row"><span class="lbl">VA benefit</span><span class="amt" id="r-va">$0</span></div>
+      <div class="row"><span class="lbl">Other</span><span class="amt" id="r-other">$0</span></div>
+      <div class="row"><span class="lbl" style="font-weight:600;color:var(--blue)">Total monthly income</span><span class="amt blue" id="r-total">$0</span></div>
+    </div>
+  </div>
+
+  <!-- EXPENSES -->
+  <div id="tab-expenses" class="section">
+    <div class="save-ind" id="exp-save-ind"></div>
+    <div class="note">Tap <strong>Mo</strong> / <strong>Yr</strong> per line. Annual amounts are divided by 12 in the summary.</div>
+    <div id="exp-container"></div>
+    <div class="add-cat-row">
+      <input type="text" id="new-cat-name" placeholder="New category name" />
+      <button class="add-btn" onclick="addCategory()">+ Add</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE_GROSS=2220,BASE_TAX=394.19;
+let netOverride=null,saveTimer=null;
+
+const DEFAULT_CATS=[
+  {name:'Housing',color:'#378ADD',items:[
+    {label:'Mortgage',amount:3600,freq:'mo'},
+    {label:'Electric',amount:450,freq:'mo'},
+    {label:'HOA',amount:550,freq:'yr'},
+  ]},
+  {name:'Transportation',color:'#BA7517',items:[
+    {label:'Car payment',amount:660,freq:'mo'},
+    {label:'Car insurance',amount:285,freq:'mo'},
+    {label:'Gas',amount:75,freq:'mo'},
+  ]},
+  {name:'Living',color:'#7F77DD',items:[
+    {label:'Groceries',amount:500,freq:'mo'},
+    {label:'Cell phone',amount:250,freq:'mo'},
+    {label:'Life insurance',amount:125,freq:'mo'},
+    {label:'Medications',amount:150,freq:'mo'},
+    {label:'Pets',amount:250,freq:'mo'},
+    {label:'Personal care',amount:200,freq:'mo'},
+    {label:'Subscriptions',amount:250,freq:'mo'},
+    {label:'Misc',amount:500,freq:'mo'},
+  ]},
+  {name:'Goals & savings',color:'#1D9E75',items:[
+    {label:'Roth IRA',amount:625,freq:'mo'},
+    {label:'Brokerage',amount:1000,freq:'mo'},
+    {label:'Christmas / bday fund',amount:300,freq:'mo'},
+    {label:'Vacation',amount:300,freq:'mo'},
+  ]},
+];
+
+const CAT_COLORS=['#378ADD','#BA7517','#7F77DD','#1D9E75','#D85A30','#534AB7','#639922'];
+let cats=[];
+
+function loadData(){
+  try{
+    const saved=localStorage.getItem('mybudget_v1');
+    if(saved){
+      const d=JSON.parse(saved);
+      cats=d.cats||JSON.parse(JSON.stringify(DEFAULT_CATS));
+      if(d.rate)document.getElementById('f-rate').value=d.rate;
+      if(d.hours)document.getElementById('f-hours').value=d.hours;
+      if(d.grant)document.getElementById('f-grant').value=d.grant;
+      if(d.retPct)document.getElementById('f-ret-pct').value=d.retPct;
+      if(d.cf1Pct)document.getElementById('f-cf1-pct').value=d.cf1Pct;
+      if(d.roth)document.getElementById('f-roth').value=d.roth;
+      if(d.life)document.getElementById('f-life').value=d.life;
+      if(d.va)document.getElementById('f-va').value=d.va;
+      if(d.other)document.getElementById('f-other').value=d.other;
+      if(d.netOverride!=null){
+        netOverride=d.netOverride;
+        document.getElementById('f-net-override').value=d.netOverride;
+        document.getElementById('net-badge').textContent='override';
+        document.getElementById('net-badge').className='override-badge';
+      }
+    }else{cats=JSON.parse(JSON.stringify(DEFAULT_CATS));}
+  }catch(e){cats=JSON.parse(JSON.stringify(DEFAULT_CATS));}
+}
+
+function saveData(){
+  try{
+    localStorage.setItem('mybudget_v1',JSON.stringify({
+      cats,
+      rate:document.getElementById('f-rate').value,
+      hours:document.getElementById('f-hours').value,
+      grant:document.getElementById('f-grant').value,
+      retPct:document.getElementById('f-ret-pct').value,
+      cf1Pct:document.getElementById('f-cf1-pct').value,
+      roth:document.getElementById('f-roth').value,
+      life:document.getElementById('f-life').value,
+      va:document.getElementById('f-va').value,
+      other:document.getElementById('f-other').value,
+      netOverride,
+    }));
+    showSaved();
+  }catch(e){}
+}
+
+function showSaved(){
+  ['pc-save-ind','exp-save-ind'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el){el.textContent='&#10003; Saved';setTimeout(()=>{el.textContent='';},2000);}
+  });
+}
+
+function scheduleSave(){
+  if(saveTimer)clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>saveData(),1200);
+}
+
+function fmt(n){return '$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function setEl(id,v){const el=document.getElementById(id);if(el)el.textContent=v;}
+function vEl(id){return parseFloat(document.getElementById(id).value)||0;}
+function moAmt(item){return item.freq==='yr'?item.amount/12:item.amount;}
+function totalExp(){return cats.reduce((s,c)=>s+c.items.reduce((ss,i)=>ss+moAmt(i),0),0);}
+
+function getIncome(){
+  const rate=vEl('f-rate'),hours=vEl('f-hours'),grant=vEl('f-grant');
+  const retPct=vEl('f-ret-pct')/100,cf1Pct=vEl('f-cf1-pct')/100;
+  const roth=vEl('f-roth'),life=vEl('f-life'),va=vEl('f-va'),other=vEl('f-other');
+  const bg=rate*hours,tg=bg+grant,ret=bg*retPct,cf1=bg*cf1Pct;
+  const tax=BASE_TAX+((bg-BASE_GROSS)*0.22);
+  const calc=tg-ret-cf1-roth-life-tax;
+  const net=netOverride!==null?netOverride:calc;
+  return{bg,tg,ret,cf1,roth,life,tax,net,va,other,monthly:net*2,total:net*2+va+other};
+}
+
+function onRateChange(){
+  netOverride=null;
+  document.getElementById('f-net-override').value='';
+  document.getElementById('net-badge').textContent='calculated';
+  document.getElementById('net-badge').className='calc-badge';
+  recalc();
+}
+function onNetOverride(){
+  const val=parseFloat(document.getElementById('f-net-override').value);
+  if(!isNaN(val)&&val>0){netOverride=val;document.getElementById('net-badge').textContent='override';document.getElementById('net-badge').className='override-badge';}
+  else{netOverride=null;document.getElementById('net-badge').textContent='calculated';document.getElementById('net-badge').className='calc-badge';}
+  recalc();
+}
+function clearNetOverride(){
+  netOverride=null;
+  document.getElementById('f-net-override').value='';
+  document.getElementById('net-badge').textContent='calculated';
+  document.getElementById('net-badge').className='calc-badge';
+  recalc();scheduleSave();
+}
+
+function recalc(){
+  const p=getIncome();
+  setEl('r-base',fmt(p.bg));setEl('r-grant',fmt(vEl('f-grant')));setEl('r-gross',fmt(p.tg));
+  setEl('r-ret',fmt(p.ret));setEl('r-cf1',fmt(p.cf1));setEl('r-roth',fmt(p.roth));setEl('r-life',fmt(p.life));
+  setEl('r-tax',fmt(p.tax));setEl('r-net',fmt(p.net));
+  setEl('r-monthly',fmt(p.monthly));setEl('r-va',fmt(p.va));setEl('r-other',fmt(p.other));setEl('r-total',fmt(p.total));
+  setEl('s-bonus',fmt(p.net));
+  renderSummary();
+}
+
+function renderSummary(){
+  const inc=getIncome().total,exp=totalExp(),left=inc-exp;
+  const rate=inc>0?Math.round((left/inc)*100):0;
+  setEl('s-income',fmt(inc));setEl('s-expenses',fmt(exp));
+  const lEl=document.getElementById('s-left');lEl.textContent=fmt(left);lEl.className='val '+(left>=0?'green':'red');
+  const rEl=document.getElementById('s-rate');rEl.textContent=rate+'%';rEl.className='val '+(rate>=0?'green':'red');
+  const card=document.getElementById('bar-card');
+  if(exp===0){card.innerHTML='<p style="color:var(--text3);font-size:13px;text-align:center;padding:.5rem 0">Add expenses to see breakdown</p>';return;}
+  card.innerHTML='';
+  cats.forEach((cat,ci)=>{
+    const total=cat.items.reduce((s,i)=>s+moAmt(i),0);
+    if(total===0)return;
+    const pct=Math.min(Math.round((total/inc)*100),100);
+    const color=cat.color||CAT_COLORS[ci%CAT_COLORS.length];
+    card.innerHTML+=`<div class="bar-wrap"><div class="bar-label"><span>${cat.name}</span><span>${fmt(total)} &nbsp;${pct}%</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color}"></div></div></div>`;
+  });
+  if(left>0){
+    const pct=Math.round((left/inc)*100);
+    card.innerHTML+=`<div class="bar-wrap"><div class="bar-label"><span>Left over</span><span>${fmt(left)} &nbsp;${pct}%</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:var(--green)"></div></div></div>`;
+  }else if(left<0){
+    card.innerHTML+=`<div class="over-budget">Over budget by ${fmt(Math.abs(left))}</div>`;
+  }
+}
+
+function buildExpenses(){
+  const container=document.getElementById('exp-container');
+  container.innerHTML='';
+  cats.forEach((cat,ci)=>{
+    const color=cat.color||CAT_COLORS[ci%CAT_COLORS.length];
+    const card=document.createElement('div');
+    card.className='card';
+    const hdr=document.createElement('div');
+    hdr.className='cat-header';
+    hdr.innerHTML=`<span class="cat-header-lbl" style="color:${color}">${cat.name}</span><button class="del-btn" onclick="deleteCat(${ci})" aria-label="Delete category">&#128465;</button>`;
+    card.appendChild(hdr);
+    cat.items.forEach((item,ii)=>{
+      const row=document.createElement('div');
+      row.className='exp-row';
+      row.innerHTML=`
+        <span class="exp-label">${item.label}</span>
+        <input class="exp-input" type="number" value="${item.amount||''}" placeholder="0" min="0" step="0.01"
+          oninput="updateAmt(${ci},${ii},this.value)" onchange="scheduleSave()" />
+        <div class="freq-toggle">
+          <button class="freq-btn${item.freq==='mo'?' active':''}" onclick="setFreq(${ci},${ii},'mo')">Mo</button>
+          <button class="freq-btn${item.freq==='yr'?' active':''}" onclick="setFreq(${ci},${ii},'yr')">Yr</button>
+        </div>
+        <button class="del-btn" onclick="deleteItem(${ci},${ii})" aria-label="Remove">&#10005;</button>
+      `;
+      card.appendChild(row);
+    });
+    const addRow=document.createElement('div');
+    addRow.className='add-row';
+    addRow.innerHTML=`
+      <input type="text" placeholder="New expense" id="nl-${ci}" />
+      <input type="number" placeholder="$0" id="na-${ci}" min="0" step="0.01" />
+      <button class="add-btn" onclick="addItem(${ci})">+</button>
+    `;
+    card.appendChild(addRow);
+    container.appendChild(card);
+  });
+}
+
+function updateAmt(ci,ii,val){cats[ci].items[ii].amount=parseFloat(val)||0;renderSummary();}
+function setFreq(ci,ii,freq){cats[ci].items[ii].freq=freq;buildExpenses();renderSummary();scheduleSave();}
+function addItem(ci){
+  const lEl=document.getElementById(`nl-${ci}`);
+  const aEl=document.getElementById(`na-${ci}`);
+  const label=lEl.value.trim();
+  if(!label)return;
+  cats[ci].items.push({label,amount:parseFloat(aEl.value)||0,freq:'mo'});
+  buildExpenses();renderSummary();scheduleSave();
+}
+function deleteItem(ci,ii){cats[ci].items.splice(ii,1);buildExpenses();renderSummary();scheduleSave();}
+function deleteCat(ci){
+  if(!confirm('Delete "'+cats[ci].name+'" and all its items?'))return;
+  cats.splice(ci,1);buildExpenses();renderSummary();scheduleSave();
+}
+function addCategory(){
+  const nameEl=document.getElementById('new-cat-name');
+  const name=nameEl.value.trim();
+  if(!name)return;
+  cats.push({name,color:CAT_COLORS[cats.length%CAT_COLORS.length],items:[]});
+  nameEl.value='';
+  buildExpenses();scheduleSave();
+}
+
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',['summary','paycheck','expenses'][i]===t));
+  document.querySelectorAll('.section').forEach(el=>el.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  if(t==='summary')renderSummary();
+  if(t==='expenses')buildExpenses();
+}
+
+loadData();
+buildExpenses();
+recalc();
+</script>
+</body>
+</html>
